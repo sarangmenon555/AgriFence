@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgriFence — Smallholder Farmer Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --soil:      #1C1208;
+  --bark:      #3B2110;
+  --clay:      #7A4F2D;
+  --straw:     #C8A96A;
+  --parchment: #F5EFE3;
+  --cream:     #FDFAF4;
+  --leaf:      #2E5C28;
+  --sprout:    #4E9645;
+  --mist:      #D6EAD4;
+  --sun:       #E8B84B;
+  --danger:    #B53A2A;
+  --warn:      #CC7A1A;
+  --safe:      #2E7D32;
+  --sky:       #1565C0;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  background:var(--cream);
+  color:var(--soil);
+  font-family:'IBM Plex Sans',sans-serif;
+  font-size:15px;
+  line-height:1.65;
+  min-height:100vh;
+}
+
+/* ── PAGE LOAD ANIMATION ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.fadein{animation:fadeUp .55s ease both;}
+.fadein-2{animation:fadeUp .55s .1s ease both;}
+.fadein-3{animation:fadeUp .55s .2s ease both;}
+.fadein-4{animation:fadeUp .55s .3s ease both;}
+
+/* ── HEADER ── */
+header{
+  background:var(--soil);
+  color:var(--parchment);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 2rem;height:58px;
+  border-bottom:3px solid var(--leaf);
+  position:sticky;top:0;z-index:100;
+}
+.logo{
+  font-family:'Lora',serif;font-size:20px;
+  display:flex;align-items:center;gap:10px;letter-spacing:-0.3px;
+}
+.logo-leaf{
+  width:30px;height:30px;background:var(--leaf);
+  border-radius:50% 50% 50% 0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:15px;flex-shrink:0;
+}
+.sdg-pills{display:flex;gap:6px;}
+.sdg-pill{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:500;
+  padding:3px 8px;border-radius:3px;letter-spacing:.04em;
+  background:var(--leaf);color:var(--mist);
+}
+.sdg-pill.blue{background:var(--sky);color:#E3F0FF;}
+
+/* ── HERO ── */
+.hero{
+  background:var(--bark);
+  color:var(--parchment);
+  padding:3rem 2rem 2.5rem;
+  position:relative;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;inset:0;
+  background-image:
+    repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(255,255,255,.03) 40px),
+    repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(255,255,255,.03) 40px);
+  pointer-events:none;
+}
+.hero-inner{max-width:780px;margin:0 auto;position:relative;}
+.hero h1{
+  font-family:'Lora',serif;font-size:clamp(28px,4vw,42px);
+  font-weight:400;line-height:1.2;margin-bottom:1rem;
+}
+.hero h1 em{color:var(--sprout);font-style:italic;}
+.hero p{
+  font-size:15px;color:var(--straw);max-width:560px;
+  font-weight:300;margin-bottom:1.5rem;
+}
+.hero-stats{display:flex;gap:2rem;flex-wrap:wrap;}
+.stat{border-left:2px solid var(--leaf);padding-left:1rem;}
+.stat-num{font-family:'Lora',serif;font-size:22px;color:var(--sun);}
+.stat-label{font-size:11px;color:var(--straw);text-transform:uppercase;letter-spacing:.08em;}
+
+/* ── MAIN LAYOUT ── */
+.main{max-width:900px;margin:0 auto;padding:2rem;}
+.section-title{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;
+  font-weight:500;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--clay);margin-bottom:1rem;
+  display:flex;align-items:center;gap:8px;
+}
+.section-title::after{content:'';flex:1;height:1px;background:var(--straw);opacity:.3;}
+
+/* ── API KEY SETUP ── */
+.btn{
+  background:var(--leaf);color:var(--mist);
+  border:none;border-radius:6px;padding:8px 18px;
+  font-family:'IBM Plex Sans',sans-serif;font-size:13px;font-weight:500;
+  cursor:pointer;transition:background .18s,transform .1s;white-space:nowrap;
+}
+.btn:hover{background:var(--sprout);}
+.btn:active{transform:scale(.98);}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn-sm{padding:5px 12px;font-size:12px;}
+.btn-outline{background:transparent;border:1px solid var(--clay);color:var(--soil);}
+.btn-outline:hover{background:var(--parchment);}
+
+/* ── ANALYZE PANEL ── */
+.panel-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem;}
+@media(max-width:640px){.panel-grid{grid-template-columns:1fr;}}
+.panel{
+  background:var(--parchment);border:1px solid rgba(0,0,0,.08);
+  border-radius:10px;padding:1.25rem;
+}
+.panel h3{font-family:'Lora',serif;font-size:15px;margin-bottom:.75rem;color:var(--bark);}
+
+/* Upload zone */
+.upload-zone{
+  border:2px dashed var(--straw);border-radius:8px;
+  padding:2rem 1rem;text-align:center;cursor:pointer;
+  transition:border-color .2s,background .2s;position:relative;
+  background:var(--cream);
+}
+.upload-zone:hover,.upload-zone.dragover{
+  border-color:var(--sprout);background:var(--mist);
+}
+.upload-icon{font-size:32px;margin-bottom:.5rem;display:block;}
+.upload-zone p{font-size:13px;color:var(--clay);}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+#preview-wrap{margin-top:.75rem;display:none;}
+#preview-wrap img{width:100%;border-radius:6px;max-height:180px;object-fit:cover;}
+
+/* Form fields */
+label{font-size:12px;font-weight:500;color:var(--bark);display:block;margin-bottom:4px;margin-top:.75rem;}
+label:first-child{margin-top:0;}
+select,input[type=text]{
+  width:100%;background:var(--cream);border:1px solid rgba(0,0,0,.15);
+  color:var(--soil);border-radius:6px;padding:8px 10px;
+  font-family:'IBM Plex Sans',sans-serif;font-size:13px;outline:none;
+  transition:border-color .18s;
+}
+select:focus,input[type=text]:focus{border-color:var(--sprout);}
+textarea{
+  width:100%;background:var(--cream);border:1px solid rgba(0,0,0,.15);
+  color:var(--soil);border-radius:6px;padding:8px 10px;
+  font-family:'IBM Plex Sans',sans-serif;font-size:13px;outline:none;
+  resize:vertical;min-height:70px;transition:border-color .18s;
+}
+textarea:focus{border-color:var(--sprout);}
+
+.analyze-btn-wrap{text-align:center;margin:1.5rem 0;}
+.analyze-btn{
+  background:var(--leaf);color:var(--mist);
+  border:none;border-radius:8px;padding:12px 36px;
+  font-family:'Lora',serif;font-size:17px;
+  cursor:pointer;transition:background .18s,transform .12s;
+  width:100%;max-width:320px;
+}
+.analyze-btn:hover{background:var(--sprout);}
+.analyze-btn:active{transform:scale(.98);}
+.analyze-btn:disabled{opacity:.45;cursor:not-allowed;}
+
+/* ── LOADER ── */
+.loader{display:none;text-align:center;padding:2rem;}
+.loader-dots{display:flex;justify-content:center;gap:8px;margin-bottom:1rem;}
+.loader-dots span{
+  width:10px;height:10px;border-radius:50%;background:var(--leaf);
+  animation:bounce 1.2s infinite ease-in-out;
+}
+.loader-dots span:nth-child(2){animation-delay:.2s;}
+.loader-dots span:nth-child(3){animation-delay:.4s;}
+@keyframes bounce{0%,80%,100%{transform:scale(0.6)}40%{transform:scale(1)}}
+.loader p{font-size:13px;color:var(--clay);font-style:italic;}
+
+/* ── RESULT CARD ── */
+#result{display:none;margin-top:0;}
+
+.result-header{
+  background:var(--soil);color:var(--parchment);
+  border-radius:10px 10px 0 0;padding:1.25rem 1.5rem;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;
+}
+.result-title{font-family:'Lora',serif;font-size:19px;}
+.result-subtitle{font-size:12px;color:var(--straw);margin-top:3px;}
+.severity-badge{
+  padding:4px 14px;border-radius:20px;
+  font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:500;
+  white-space:nowrap;flex-shrink:0;
+}
+.sev-critical{background:#FFCDD2;color:#B71C1C;}
+.sev-high{background:#FFE0B2;color:#BF360C;}
+.sev-medium{background:#FFF9C4;color:#F57F17;}
+.sev-low{background:#DCEDC8;color:#33691E;}
+.sev-none{background:#E8F5E9;color:#1B5E20;}
+
+.result-body{
+  border:1px solid rgba(0,0,0,.1);border-top:none;
+  border-radius:0 0 10px 10px;overflow:hidden;
+}
+
+.result-section{
+  padding:1.25rem 1.5rem;border-bottom:1px solid rgba(0,0,0,.07);
+}
+.result-section:last-child{border-bottom:none;}
+.result-section-label{
+  font-family:'IBM Plex Mono',monospace;font-size:10px;
+  font-weight:500;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--clay);margin-bottom:.6rem;
+}
+.result-section p{font-size:14px;line-height:1.7;color:var(--bark);}
+
+.action-list{list-style:none;display:flex;flex-direction:column;gap:.5rem;}
+.action-list li{
+  display:flex;align-items:flex-start;gap:10px;
+  font-size:14px;color:var(--bark);
+  background:var(--cream);border-radius:6px;padding:8px 12px;
+  border-left:3px solid var(--sprout);
+}
+.action-list li.urgent{border-left-color:var(--danger);}
+.action-list li.warn{border-left-color:var(--warn);}
+.action-num{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;
+  font-weight:500;color:var(--clay);flex-shrink:0;margin-top:2px;
+}
+
+.climate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;}
+.climate-card{
+  background:var(--mist);border-radius:7px;padding:.75rem;text-align:center;
+}
+.climate-card .val{font-family:'Lora',serif;font-size:18px;color:var(--leaf);}
+.climate-card .lbl{font-size:11px;color:var(--clay);margin-top:2px;}
+
+.sdg-tags{display:flex;flex-wrap:wrap;gap:6px;}
+.sdg-tag{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;
+  padding:4px 10px;border-radius:4px;
+  background:var(--bark);color:var(--parchment);
+}
+
+.confidence-bar-wrap{margin-top:.5rem;}
+.confidence-label{display:flex;justify-content:space-between;font-size:12px;color:var(--clay);margin-bottom:4px;}
+.confidence-bar{height:6px;background:rgba(0,0,0,.08);border-radius:3px;overflow:hidden;}
+.confidence-fill{height:100%;background:var(--sprout);border-radius:3px;transition:width .6s ease;}
+
+/* ── DEMO EXAMPLES ── */
+.examples-strip{
+  display:flex;gap:10px;flex-wrap:wrap;margin-bottom:2rem;
+}
+.example-chip{
+  background:var(--parchment);border:1px solid rgba(0,0,0,.1);
+  border-radius:20px;padding:5px 14px;font-size:12px;
+  cursor:pointer;color:var(--bark);transition:background .15s,border-color .15s;
+}
+.example-chip:hover{background:var(--mist);border-color:var(--sprout);}
+
+/* ── HOW IT WORKS ── */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:2rem;}
+.step{text-align:center;padding:1.25rem 1rem;}
+.step-num{
+  width:36px;height:36px;border-radius:50%;
+  background:var(--leaf);color:var(--mist);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Lora',serif;font-size:17px;margin:0 auto .75rem;
+}
+.step h4{font-family:'Lora',serif;font-size:14px;margin-bottom:.3rem;}
+.step p{font-size:12px;color:var(--clay);}
+
+/* ── FOOTER ── */
+footer{
+  text-align:center;padding:2rem;
+  border-top:1px solid rgba(0,0,0,.08);
+  font-size:12px;color:var(--clay);
+  background:var(--parchment);
+  margin-top:3rem;
+}
+footer strong{color:var(--leaf);}
+
+/* ── HISTORY ── */
+#history{margin-top:2rem;}
+.history-item{
+  background:var(--parchment);border:1px solid rgba(0,0,0,.08);
+  border-radius:8px;padding:.9rem 1.1rem;margin-bottom:.5rem;
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  cursor:pointer;transition:background .15s;
+}
+.history-item:hover{background:var(--mist);}
+.history-crop{font-size:13px;font-weight:500;color:var(--bark);}
+.history-meta{font-size:11px;color:var(--clay);font-family:'IBM Plex Mono',monospace;}
+
+/* ── CHAT MODE ── */
+.chat-section{margin-top:2rem;}
+.chat-box{
+  background:var(--parchment);border:1px solid rgba(0,0,0,.1);
+  border-radius:10px;overflow:hidden;
+}
+.chat-messages{
+  min-height:120px;max-height:280px;overflow-y:auto;
+  padding:1rem;display:flex;flex-direction:column;gap:.75rem;
+}
+.chat-msg{
+  max-width:85%;padding:.6rem .9rem;border-radius:8px;font-size:13px;line-height:1.6;
+}
+.chat-msg.ai{
+  background:var(--mist);color:var(--bark);
+  border-bottom-left-radius:2px;align-self:flex-start;
+}
+.chat-msg.user{
+  background:var(--leaf);color:var(--mist);
+  border-bottom-right-radius:2px;align-self:flex-end;
+}
+.chat-input-row{
+  display:flex;gap:8px;padding:.75rem;
+  border-top:1px solid rgba(0,0,0,.08);background:var(--cream);
+}
+.chat-input-row input{
+  flex:1;background:var(--parchment);border:1px solid rgba(0,0,0,.12);
+  color:var(--soil);border-radius:6px;padding:8px 12px;
+  font-family:'IBM Plex Sans',sans-serif;font-size:13px;outline:none;
+}
+.chat-input-row input:focus{border-color:var(--sprout);}
+
+/* responsive */
+@media(max-width:480px){
+  .hero{padding:2rem 1rem 1.5rem;}
+  .main{padding:1.25rem;}
+  header{padding:0 1rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo fadein">
+    <div class="logo-leaf">🌿</div>
+    AgriFence
+  </div>
+  <div class="sdg-pills fadein-2">
+    <span class="sdg-pill">SDG 2</span>
+    <span class="sdg-pill">SDG 13</span>
+    <span class="sdg-pill blue">SDG 3</span>
+  </div>
+</header>
+
+<!-- HERO -->
+<div class="hero fadein">
+  <div class="hero-inner">
+    <h1>AI-powered crop disease &amp;<br><em>climate resilience</em> for every farmer</h1>
+    <p>Upload a photo of your crop, describe the symptoms, and get instant diagnosis, treatment plans, and climate-adapted growing advice — powered by Google Gemini AI.</p>
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-num">500M+</div>
+        <div class="stat-label">Smallholder farmers globally</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">40%</div>
+        <div class="stat-label">Crop loss from disease</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">Free</div>
+        <div class="stat-label">Always accessible</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="section-title fadein-3">How it works</div>
+  <div class="steps fadein-3">
+    <div class="step">
+      <div class="step-num">1</div>
+      <h4>Upload or describe</h4>
+      <p>Photo of the affected crop, or just describe what you see</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <h4>AI analysis</h4>
+      <p>Gemini Vision analyzes disease patterns, severity, and spread risk</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <h4>Action plan</h4>
+      <p>Prioritized treatment steps tailored to your crop, region, and season</p>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <h4>Follow-up chat</h4>
+      <p>Ask questions about your specific situation in plain language</p>
+    </div>
+  </div>
+
+  <!-- QUICK DEMO EXAMPLES -->
+  <div class="section-title fadein-4">Try a demo scenario</div>
+  <div class="examples-strip fadein-4">
+    <div class="example-chip" onclick="fillDemo('rice','India, Monsoon season','Leaves turning yellow-brown with water-soaked lesions at the base. Plants wilting in patches.')">🌾 Rice blight — India</div>
+    <div class="example-chip" onclick="fillDemo('tomato','Kenya, Dry season','White powdery coating on leaves. Older leaves curling and drying out.')">🍅 Tomato mildew — Kenya</div>
+    <div class="example-chip" onclick="fillDemo('maize','Nigeria, Rainy season','Stunted plants, leaves with yellow streaks. Some cobs not forming properly.')">🌽 Maize streak — Nigeria</div>
+    <div class="example-chip" onclick="fillDemo('potato','Peru, Highlands','Dark brown spots on leaves with yellow halos. Stems showing black rot near soil.')">🥔 Potato blight — Peru</div>
+    <div class="example-chip" onclick="fillDemo('cassava','Ghana, Tropical','Mosaic yellowing pattern on leaves. New growth twisted and stunted.')">🌿 Cassava mosaic — Ghana</div>
+  </div>
+
+  <!-- ANALYZE PANEL -->
+  <div class="section-title">Diagnose your crop</div>
+  <div class="panel-grid">
+    <!-- LEFT: Image upload -->
+    <div class="panel">
+      <h3>Crop photo <span style="color:var(--clay);font-size:12px;font-weight:300;">(optional)</span></h3>
+      <div class="upload-zone" id="upload-zone">
+        <span class="upload-icon">📷</span>
+        <p>Drag &amp; drop a photo, or click to browse</p>
+        <p style="font-size:11px;margin-top:4px;color:var(--straw);">JPG, PNG, WEBP — max 4MB</p>
+        <input type="file" id="img-input" accept="image/*" onchange="handleImage(event)">
+      </div>
+      <div id="preview-wrap">
+        <img id="preview-img" src="" alt="Crop preview">
+        <button class="btn btn-outline btn-sm" style="margin-top:.5rem;width:100%;" onclick="clearImage()">Remove photo</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: Details form -->
+    <div class="panel">
+      <h3>Crop &amp; field details</h3>
+      <label>Crop type</label>
+      <select id="crop-type">
+        <option value="">Select crop...</option>
+        <option>Rice</option><option>Wheat</option><option>Maize</option>
+        <option>Tomato</option><option>Potato</option><option>Cassava</option>
+        <option>Cotton</option><option>Sugarcane</option><option>Soybean</option>
+        <option>Banana</option><option>Mango</option><option>Other</option>
+      </select>
+
+      <label>Region / Country</label>
+      <input type="text" id="region" placeholder="e.g. Maharashtra, India">
+
+      <label>Current season / weather</label>
+      <select id="season">
+        <option value="">Select season...</option>
+        <option>Monsoon / Rainy season</option>
+        <option>Dry season</option>
+        <option>Spring</option><option>Summer</option>
+        <option>Autumn / Fall</option><option>Winter</option>
+        <option>Tropical / Year-round</option>
+      </select>
+
+      <label>Describe symptoms</label>
+      <textarea id="symptoms" placeholder="What do you see? Color changes, spots, wilting, smell, pattern of spread, how long ago it started..."></textarea>
+    </div>
+  </div>
+
+  <div class="analyze-btn-wrap">
+    <button class="analyze-btn" id="analyze-btn" onclick="analyze()">Analyze Crop →</button>
+  </div>
+
+  <!-- LOADER -->
+  <div class="loader" id="loader">
+    <div class="loader-dots"><span></span><span></span><span></span></div>
+    <p id="loader-msg">Gemini is analyzing your crop...</p>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result">
+    <div class="section-title">Diagnosis result</div>
+    <div id="result-inner"></div>
+
+    <!-- FOLLOW-UP CHAT -->
+    <div class="chat-section">
+      <div class="section-title">Ask a follow-up question</div>
+      <div class="chat-box">
+        <div class="chat-messages" id="chat-messages">
+          <div class="chat-msg ai">Hi! I've analyzed your crop. Ask me anything about the diagnosis, treatment options, local alternatives, organic solutions, or climate risk.</div>
+        </div>
+        <div class="chat-input-row">
+          <input type="text" id="chat-input" placeholder="e.g. Are there organic alternatives to pesticides?" onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="btn" onclick="sendChat()">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="history" style="display:none;">
+    <div class="section-title">Recent analyses</div>
+    <div id="history-list"></div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <strong>AgriFence</strong> — Built for IBM Z × UNSA Sheridan Hackathon 2026 &nbsp;·&nbsp;
+  SDG 2: Zero Hunger · SDG 3: Good Health · SDG 13: Climate Action &nbsp;·&nbsp;
+  Powered by Google Gemini
+</footer>
+
+<script>
+// ─── STATE ───
+let imageBase64 = null;
+let imageMime = 'image/jpeg';
+let lastDiagnosis = '';
+let chatHistory = [];
+let analysisHistory = JSON.parse(localStorage.getItem('cg_history') || '[]');
+
+// ─── INIT ───
+window.onload = () => {
+  renderHistory();
+  setupDragDrop();
+};
+
+
+// ─── IMAGE HANDLING ───
+function handleImage(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 4 * 1024 * 1024) { alert('Image too large. Max 4MB.'); return; }
+  imageMime = file.type || 'image/jpeg';
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const dataUrl = ev.target.result;
+    imageBase64 = dataUrl.split(',')[1];
+    document.getElementById('preview-img').src = dataUrl;
+    document.getElementById('preview-wrap').style.display = 'block';
+    document.getElementById('upload-zone').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImage() {
+  imageBase64 = null;
+  document.getElementById('img-input').value = '';
+  document.getElementById('preview-wrap').style.display = 'none';
+  document.getElementById('upload-zone').style.display = 'block';
+}
+
+// ─── DRAG DROP ───
+function setupDragDrop() {
+  const zone = document.getElementById('upload-zone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) handleImage({ target: { files: [file] } });
+  });
+}
+
+// ─── DEMO FILL ───
+function fillDemo(crop, region, symptoms) {
+  const cropMap = { rice:'Rice', tomato:'Tomato', maize:'Maize', potato:'Potato', cassava:'Cassava' };
+  document.getElementById('crop-type').value = cropMap[crop] || crop;
+  document.getElementById('region').value = region;
+  document.getElementById('symptoms').value = symptoms;
+  document.getElementById('season').value = region.includes('Monsoon') ? 'Monsoon / Rainy season' :
+    region.includes('Dry') ? 'Dry season' : 'Tropical / Year-round';
+  document.getElementById('analyze-btn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// ─── MAIN ANALYZE ───
+async function analyze() {
+  const crop = document.getElementById('crop-type').value;
+  const region = document.getElementById('region').value.trim();
+  const season = document.getElementById('season').value;
+  const symptoms = document.getElementById('symptoms').value.trim();
+
+  if (!crop && !symptoms && !imageBase64) {
+    alert('Please fill in at least one field or upload a photo.'); return;
+  }
+
+  setLoading(true);
+  document.getElementById('result').style.display = 'none';
+
+  const loaderMsgs = [
+    'Gemini is analyzing your crop...',
+    'Identifying disease patterns...',
+    'Assessing climate risk factors...',
+    'Preparing treatment recommendations...'
+  ];
+  let mi = 0;
+  const loaderTimer = setInterval(() => {
+    mi = (mi + 1) % loaderMsgs.length;
+    document.getElementById('loader-msg').textContent = loaderMsgs[mi];
+  }, 2000);
+
+  const systemPrompt = `You are AgriFence, an expert agricultural AI assistant helping smallholder farmers in developing countries. 
+You analyze crop diseases and provide practical, actionable advice aligned with UN SDG 2 (Zero Hunger), SDG 3 (Good Health & Well-being), and SDG 13 (Climate Action).
+Always be empathetic, practical, and consider that farmers may have limited resources. Suggest affordable, locally available solutions first.
+Respond ONLY with a valid JSON object — no markdown, no explanation outside the JSON.`;
+
+  const userPrompt = `Analyze this crop situation and respond with a JSON object in EXACTLY this format:
+
+{
+  "disease_name": "Common name of the disease or condition",
+  "scientific_name": "Scientific name if known, or empty string",
+  "confidence": 85,
+  "severity": "critical|high|medium|low|none",
+  "summary": "2-3 sentence overview of what is happening and why it matters",
+  "immediate_actions": [
+    {"priority": "urgent|normal|preventive", "action": "Specific step to take"},
+    {"priority": "urgent|normal|preventive", "action": "Specific step to take"},
+    {"priority": "urgent|normal|preventive", "action": "Specific step to take"},
+    {"priority": "normal|preventive", "action": "Specific step to take"}
+  ],
+  "climate_context": {
+    "risk_level": "High|Medium|Low",
+    "temperature_sensitivity": "description",
+    "humidity_sensitivity": "description",
+    "seasonal_note": "advice specific to their season"
+  },
+  "prevention": "2 sentences on long-term prevention strategies",
+  "sdg_impact": ["SDG 2: Zero Hunger", "SDG 13: Climate Action"],
+  "organic_alternative": "1 sentence on organic/low-cost alternative if applicable",
+  "when_to_seek_help": "1 sentence on warning signs requiring expert agronomist"
+}
+
+Crop: ${crop || 'Not specified'}
+Region: ${region || 'Not specified'}
+Season: ${season || 'Not specified'}
+Farmer's description of symptoms: ${symptoms || 'Not described — analyze from image only'}
+${imageBase64 ? 'A photo of the crop has been provided.' : 'No photo provided.'}`;
+
+  try {
+    const messages = [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt + (imageBase64 ? '\n[Note: A crop photo was uploaded by the farmer.]' : '') }
+    ];
+
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'Server error ' + res.status);
+    }
+
+    const data = await res.json();
+    const rawText = data.text || '';
+    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('Could not parse AI response. Please try again.');
+
+    const diagnosis = JSON.parse(jsonMatch[0]);
+    clearInterval(loaderTimer);
+    setLoading(false);
+    renderResult(diagnosis, { crop, region, season, symptoms });
+
+    // save to history
+    lastDiagnosis = JSON.stringify(diagnosis);
+    chatHistory = [];
+    addToHistory(diagnosis.disease_name, crop, region, diagnosis.severity);
+
+  } catch (err) {
+    clearInterval(loaderTimer);
+    setLoading(false);
+    alert('Error: ' + err.message);
+  }
+}
+
+function setLoading(on) {
+  document.getElementById('loader').style.display = on ? 'block' : 'none';
+  document.getElementById('analyze-btn').disabled = on;
+}
+
+// ─── RENDER RESULT ───
+function renderResult(d, ctx) {
+  const sevClass = {
+    critical: 'sev-critical', high: 'sev-high',
+    medium: 'sev-medium', low: 'sev-low', none: 'sev-none'
+  }[d.severity] || 'sev-medium';
+
+  const actionItems = (d.immediate_actions || []).map((a, i) =>
+    `<li class="${a.priority === 'urgent' ? 'urgent' : a.priority === 'preventive' ? '' : 'warn'}">
+      <span class="action-num">${String(i+1).padStart(2,'0')}</span>
+      <span>${a.action}</span>
+    </li>`
+  ).join('');
+
+  const sdgTags = (d.sdg_impact || []).map(s =>
+    `<span class="sdg-tag">${s}</span>`
+  ).join('');
+
+  const html = `
+  <div class="result-header">
+    <div>
+      <div class="result-title">${escHtml(d.disease_name || 'Unknown condition')}</div>
+      <div class="result-subtitle">${escHtml(d.scientific_name || '')}${ctx.crop ? ' · ' + escHtml(ctx.crop) : ''}${ctx.region ? ' · ' + escHtml(ctx.region) : ''}</div>
+    </div>
+    <span class="severity-badge ${sevClass}">${(d.severity||'').toUpperCase()}</span>
+  </div>
+  <div class="result-body">
+    <div class="result-section">
+      <div class="result-section-label">Diagnosis</div>
+      <p>${escHtml(d.summary || '')}</p>
+      <div class="confidence-bar-wrap">
+        <div class="confidence-label"><span>Confidence</span><span>${d.confidence || 0}%</span></div>
+        <div class="confidence-bar"><div class="confidence-fill" style="width:${d.confidence || 0}%"></div></div>
+      </div>
+    </div>
+
+    <div class="result-section">
+      <div class="result-section-label">Immediate actions</div>
+      <ul class="action-list">${actionItems}</ul>
+    </div>
+
+    <div class="result-section">
+      <div class="result-section-label">Climate context</div>
+      <div class="climate-grid">
+        <div class="climate-card">
+          <div class="val">${escHtml((d.climate_context?.risk_level)||'—')}</div>
+          <div class="lbl">Climate risk</div>
+        </div>
+        <div class="climate-card">
+          <div class="val" style="font-size:13px;">${escHtml((d.climate_context?.temperature_sensitivity)||'—')}</div>
+          <div class="lbl">Temperature</div>
+        </div>
+        <div class="climate-card">
+          <div class="val" style="font-size:13px;">${escHtml((d.climate_context?.humidity_sensitivity)||'—')}</div>
+          <div class="lbl">Humidity</div>
+        </div>
+      </div>
+      ${d.climate_context?.seasonal_note ? `<p style="margin-top:.75rem;font-size:13px;color:var(--clay);">${escHtml(d.climate_context.seasonal_note)}</p>` : ''}
+    </div>
+
+    <div class="result-section">
+      <div class="result-section-label">Prevention &amp; long-term strategy</div>
+      <p>${escHtml(d.prevention || '')}</p>
+    </div>
+
+    ${d.organic_alternative ? `<div class="result-section">
+      <div class="result-section-label">Organic / low-cost alternative</div>
+      <p>${escHtml(d.organic_alternative)}</p>
+    </div>` : ''}
+
+    <div class="result-section">
+      <div class="result-section-label">When to seek expert help</div>
+      <p>${escHtml(d.when_to_seek_help || '')}</p>
+    </div>
+
+    <div class="result-section">
+      <div class="result-section-label">UN SDG alignment</div>
+      <div class="sdg-tags">${sdgTags}</div>
+    </div>
+  </div>`;
+
+  document.getElementById('result-inner').innerHTML = html;
+  document.getElementById('result').style.display = 'block';
+
+  // reset chat
+  document.getElementById('chat-messages').innerHTML =
+    '<div class="chat-msg ai">Your crop has been diagnosed. Ask me anything about <strong>' +
+    escHtml(d.disease_name) + '</strong> — treatments, organic options, climate resilience, or local resources.</div>';
+  chatHistory = [];
+
+  document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ─── FOLLOW-UP CHAT ───
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const question = input.value.trim();
+  if (!question) return;
+  input.value = '';
+
+  addChatMsg(question, 'user');
+  const systemPrompt = `You are AgriFence. The farmer just received this diagnosis: ${lastDiagnosis}.
+Answer follow-up questions in 2-4 sentences. Be practical, empathetic, and affordable-solution-first. Plain language only.`;
+  // Inject system context on first message
+  if (chatHistory.length === 0) {
+    chatHistory.push({ role: 'system', content: systemPrompt });
+  }
+  chatHistory.push({ role: 'user', content: question });
+
+  const thinking = addChatMsg('...', 'ai');
+
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: chatHistory })
+    });
+    const data = await res.json();
+    const reply = data.text || 'Sorry, I could not get a response.';
+    thinking.textContent = reply;
+    chatHistory.push({ role: 'assistant', content: reply });
+  } catch (e) {
+    thinking.textContent = 'Error: ' + e.message;
+  }
+}
+
+function addChatMsg(text, role) {
+  const box = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg ' + role;
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return div;
+}
+
+// ─── HISTORY ───
+function addToHistory(disease, crop, region, severity) {
+  analysisHistory.unshift({ disease, crop, region, severity, date: new Date().toLocaleDateString() });
+  if (analysisHistory.length > 10) analysisHistory.pop();
+  localStorage.setItem('cg_history', JSON.stringify(analysisHistory));
+  renderHistory();
+}
+
+function renderHistory() {
+  if (analysisHistory.length === 0) return;
+  const wrap = document.getElementById('history');
+  const list = document.getElementById('history-list');
+  wrap.style.display = 'block';
+  list.innerHTML = analysisHistory.map(h =>
+    `<div class="history-item">
+      <div>
+        <div class="history-crop">${escHtml(h.disease)} · ${escHtml(h.crop||'Unknown crop')}</div>
+        <div class="history-meta">${escHtml(h.region||'')} · ${escHtml(h.date)}</div>
+      </div>
+      <span class="severity-badge ${({critical:'sev-critical',high:'sev-high',medium:'sev-medium',low:'sev-low',none:'sev-none'}[h.severity]||'sev-medium')}">${(h.severity||'').toUpperCase()}</span>
+    </div>`
+  ).join('');
+}
+
+function escHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
